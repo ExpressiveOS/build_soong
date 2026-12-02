@@ -129,9 +129,9 @@ func TestVendorRamdiskLinkage(t *testing.T) {
 	}
 }
 
-// Test that prebuilt libraries cannot be made vendor available.
-func TestForbiddenVendorLinkage(t *testing.T) {
-	testRustError(t, "Rust prebuilt modules not supported for non-system images.", `
+// Test that prebuilt libraries can be built for vendor images (ExpressiveOS).
+func TestVendorPrebuiltLibrary(t *testing.T) {
+	ctx := testRust(t, `
 		rust_prebuilt_library {
 			name: "librust_prebuilt",
 			crate_name: "rust_prebuilt",
@@ -143,7 +143,18 @@ func TestForbiddenVendorLinkage(t *testing.T) {
 			},
 			vendor: true,
 		}
-       `)
+	`, android.FixtureMergeMockFs(android.MockFS{
+		"libtest.rlib": nil,
+		"libtest.so":   nil,
+	}))
+
+	mod := ctx.ModuleForTests(t, "librust_prebuilt", "android_vendor_arm64_armv8-a_rlib").Module().(*Module)
+	if !mod.IsPrebuilt() {
+		t.Errorf("expected librust_prebuilt vendor variant to be a prebuilt module")
+	}
+	if !mod.InVendor() {
+		t.Errorf("expected librust_prebuilt vendor variant to be in vendor image")
+	}
 }
 
 func checkInstallPartition(t *testing.T, ctx *android.TestContext, name, variant, expected string) {
