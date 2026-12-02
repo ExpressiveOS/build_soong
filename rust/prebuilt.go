@@ -344,6 +344,9 @@ func (prebuilt *prebuiltBinaryDecorator) compile(ctx ModuleContext, flags Flags,
 	}
 
 	prebuilt.baseCompiler.unstrippedOutputFile = unstrippedOutputFile
+	android.SetProvider(ctx, android.PrebuiltSourceInfoProvider, android.PrebuiltSourceInfo{
+		Srcs: android.PathsForModuleSrc(ctx, prebuilt.Properties.Srcs.GetOrDefault(ctx, nil)),
+	})
 
 	return buildOutput{outputFile: outputFile}
 }

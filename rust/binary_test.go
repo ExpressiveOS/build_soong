@@ -238,3 +238,24 @@ func TestStrippedBinary(t *testing.T) {
 		t.Errorf("unstripped binary exists, so stripped binary has incorrectly been generated")
 	}
 }
+
+func TestRustPrebuiltBinary(t *testing.T) {
+	ctx := testRust(t, `
+		rust_prebuilt_binary {
+			name: "prebuilt_bin",
+			srcs: ["prebuilt_bin_src"],
+		}
+	`, android.FixtureMergeMockFs(android.MockFS{
+		"prebuilt_bin_src": nil,
+	}))
+
+	mod := ctx.ModuleForTests(t, "prebuilt_bin", "android_arm64_armv8-a").Module().(*Module)
+	if !mod.IsPrebuilt() {
+		t.Errorf("expected rust_prebuilt_binary IsPrebuilt() to be true")
+	}
+	info, ok := android.OtherModuleProvider(ctx, mod, android.PrebuiltSourceInfoProvider)
+	if !ok {
+		t.Fatalf("expected PrebuiltSourceInfoProvider to be set on rust_prebuilt_binary")
+	}
+	android.AssertPathsRelativeToTopEquals(t, "PrebuiltSourceInfoProvider.Srcs", []string{"prebuilt_bin_src"}, info.Srcs)
+}
